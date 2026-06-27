@@ -109,6 +109,9 @@ def predict_match():
     if not home_id or not away_id:
         return jsonify({'error': 'home_team_id and away_team_id required'}), 400
 
+    if home_id == away_id:
+        return jsonify({'error': 'home_team_id and away_team_id must differ'}), 400
+
     home = query_one("SELECT * FROM teams WHERE id=?", (home_id,))
     away = query_one("SELECT * FROM teams WHERE id=?", (away_id,))
     if not home or not away:

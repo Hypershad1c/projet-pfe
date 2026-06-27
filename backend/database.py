@@ -24,18 +24,26 @@ def init_db(app):
 
 
 def _create_sqlite_tables():
-    schema_path = os.path.join(os.path.dirname(__file__), '..', 'database', 'schema.sql')
-    if not os.path.exists(schema_path):
-        # Inline minimal schema if file not found
-        schema_path = None
+    db_dir = os.path.join(os.path.dirname(__file__), '..', 'database')
 
     conn = sqlite3.connect(_db_path)
     conn.row_factory = sqlite3.Row
-    
-    if schema_path:
+
+    schema_path = os.path.join(db_dir, 'schema.sql')
+    if os.path.exists(schema_path):
         with open(schema_path, 'r') as f:
             conn.executescript(f.read())
-    
+
+    # Migrations are idempotent (IF NOT EXISTS / INSERT OR IGNORE); apply on every
+    # boot so fresh deploys get the UNIQUE indexes the scrape upserts rely on.
+    migration_path = os.path.join(db_dir, 'migration_001.sql')
+    if os.path.exists(migration_path):
+        try:
+            with open(migration_path, 'r') as f:
+                conn.executescript(f.read())
+        except sqlite3.Error as e:
+            logger.warning(f"migration_001 not applied: {e}")
+
     conn.commit()
     conn.close()
     logger.info(f"SQLite DB ready: {_db_path}")

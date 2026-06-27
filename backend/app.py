@@ -48,6 +48,21 @@ def create_app():
         CORS_ORIGINS=os.getenv('CORS_ORIGINS', 'http://localhost:3000').split(','),
     )
 
+    # ─── Fail-fast on default secrets in production ────────
+    debug_mode = os.getenv('FLASK_DEBUG', 'false').lower() == 'true'
+    insecure_defaults = {
+        'botola-secret-change-in-prod', 'jwt-secret-change-in-prod',
+        'botola-aes-32-byte-key-change!', 'change-in-production',
+        'change-jwt-in-production', 'botola-aes-256-key-change-this!!',
+    }
+    if not debug_mode:
+        for key in ('SECRET_KEY', 'JWT_SECRET_KEY', 'AES_KEY'):
+            value = os.getenv(key)
+            if not value or value in insecure_defaults:
+                raise RuntimeError(
+                    f"{key} must be set to a non-default value when FLASK_DEBUG is not true"
+                )
+
     # ─── Extensions ────────────────────────────────────────
     CORS(app, origins=app.config['CORS_ORIGINS'],
          supports_credentials=True,
@@ -59,7 +74,7 @@ def create_app():
         get_remote_address,
         app=app,
         default_limits=["200 per hour", "30 per minute"],
-        storage_uri="memory://",
+        storage_uri=os.getenv('RATELIMIT_STORAGE_URI', os.getenv('REDIS_URL', 'memory://')),
         strategy="fixed-window"
     )
     app.extensions['limiter'] = limiter

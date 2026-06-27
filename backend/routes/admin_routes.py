@@ -1,7 +1,9 @@
 """Admin Routes"""
+import logging
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
 
+logger = logging.getLogger(__name__)
 admin_bp = Blueprint('admin', __name__)
 
 def _admin_only():
@@ -56,9 +58,9 @@ def trigger_scrape():
             },
             'saved': saved,
         })
-    except Exception as e:
-        import traceback
-        return jsonify({'error': str(e), 'trace': traceback.format_exc()}), 500
+    except Exception:
+        logger.exception("Scrape failed")
+        return jsonify({'error': 'Scrape failed'}), 500
 
 # ─── Users ───────────────────────────────────────────────
 @admin_bp.route('/users', methods=['GET'])
@@ -163,10 +165,16 @@ def get_fixtures():
     if err: return err
 
     status = request.args.get('status')   # finished | scheduled | all
-    limit  = int(request.args.get('limit', 100))
+    limit  = min(int(request.args.get('limit', 100)), 200)
 
-    where  = f"WHERE f.status='{status}'" if status and status != 'all' else ""
-    rows   = query_all(f"""
+    params = []
+    where  = ""
+    if status and status != 'all':
+        where = "WHERE f.status=?"
+        params.append(status)
+    params.append(limit)
+
+    rows = query_all(f"""
         SELECT f.id, f.match_date, f.matchweek, f.status,
                f.home_goals, f.away_goals, f.venue,
                ht.id as home_team_id, ht.name as home_team,
@@ -177,8 +185,8 @@ def get_fixtures():
         JOIN seasons se ON f.season_id = se.id AND se.is_current = 1
         {where}
         ORDER BY f.match_date DESC
-        LIMIT {limit}
-    """)
+        LIMIT ?
+    """, tuple(params))
     return jsonify({'fixtures': rows})
 
 

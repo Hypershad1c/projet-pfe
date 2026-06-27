@@ -1,3 +1,27 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:ee2b3bc68bf1762138a7a4379b090fe00c9b0e0e0bb1a131b87494f5fe792a6e
-size 624
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc libpq-dev curl && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application
+COPY . .
+
+# Create directories
+RUN mkdir -p ml/saved_models
+
+# Create non-root user
+RUN useradd -m -u 1000 botola && chown -R botola:botola /app
+USER botola
+
+EXPOSE 5000
+
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", \
+     "--timeout", "120", "--access-logfile", "-", "app:create_app()"]

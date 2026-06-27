@@ -1,3 +1,15 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:816ac3cd719b94102468ce8cbec76b129b94867d0700faa3e55700bfcf507c46
-size 346
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --silent
+COPY . .
+ARG REACT_APP_API_URL=/api
+ENV REACT_APP_API_URL=$REACT_APP_API_URL
+RUN npm run build
+
+FROM nginx:alpine
+COPY --from=builder /app/build /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

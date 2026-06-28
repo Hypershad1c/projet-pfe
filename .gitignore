@@ -1,3 +1,26 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:edf55ea5fa6120b60c09b61b27aabd0679f6fec962c91d7ae8cdfa5428e65d86
-size 124
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+backend/venv/
+venv/
+.venv/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+.cache/
+dist/
+build/
+frontend/build/
+
+# Env / Secrets
+.env
+*.local
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

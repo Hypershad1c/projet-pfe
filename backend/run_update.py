@@ -1,3 +1,30 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:c28c5cc3f151fe4c446610df4d9ff0a8b1f57d9ac1f4c5103a3e97b84618c72d
-size 812
+"""
+run_update.py
+Executes the scraper and persists the data to the DB.
+"""
+import logging
+from scraping.scraper import BotolaFixScraper
+from scraping.persist import persist_scraped_data
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+
+def main():
+    print("Starting Botola Pro 25/26 Data Update...")
+    
+    # 1. Scrape
+    scraper = BotolaFixScraper()
+    result = scraper.run()
+    
+    data = result["data"]
+    
+    # 2. Persist
+    print("\nPersisting data to database...")
+    stats = persist_scraped_data(data)
+    
+    print(f"\nUpdate Complete!")
+    print(f"- Standings updated: {stats['standings_saved']}")
+    print(f"- Fixtures/Results updated: {stats['fixtures_saved']}")
+    print(f"- Errors encountered: {stats['errors']}")
+
+if __name__ == "__main__":
+    main()
